@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>BAKING BAD!</title>
+</head>
+
+<body onload="Init()">
+
+  <h1>BAKING BAD!</h1>
+  <h1>Run and Jump out of the Bakery!</h1>
+  <canvas id="myCanvas" width="600" height="400"
+          style="border: 2px solid #000000; background-color: #f4ecff;">
+    Sorry, your browser does not support canvas.
+  </canvas>
+  <h3> Try and escape the bakery by running and jumping over doughnuts and presents!</h3>
+  <img src="backgrounds/screen1.png"
+     width="250"
+     height="150"
+     alt="Bakery background">
+
+<img src="backgrounds/screen2.png"
+     width="250"
+     height="150"
+     alt="Front kitchen background">
+
+     <h2>Gameplay Video</h2>
+
+<video width="400" controls>
+    <source src="videos/vid.mp4" type="video/mp4">
+    Sorry, your browser does not support video.
+</video>
+
+  <script>
+
+
+
+    var canvas;
+    var ctx;
+
+    // Game state
+    var gameState = "title";
+
+    // Title screen sprites
+    var mainMenu = new Image();
+    var playButton = new Image();
+    var controlsButton = new Image();
+    var creditsButton = new Image();
+   
+    // Level 1 background
+    // Level backgrounds
+    var level1Background = new Image();
+    var level2Background = new Image();
+    var level3Background = new Image();
+
+    
+
+    // Currently displayed background
+    var levelBackground = level1Background;
+
+    // Current level
+    var currentLevel = 1;
+
+    // Level 1 obstacles
+    var doughnutImage = new Image();
+    var presentImage = new Image();
+    
+    var level1Obstacles = [
+    { x: 250, y: 300, width: 60, height: 50, image: doughnutImage },
+    { x: 500, y: 320, width: 70, height: 80, image: doughnutImage },
+    { x: 850, y: 300, width: 100, height: 90, image: doughnutImage }
+    ];
+
+    // Level 2 obstacles
+    var level2Obstacles = [
+    { x: 200, y: 280, width: 100, height: 50, image: presentImage },
+    { x: 550, y: 300, width: 80, height: 80, image: presentImage },
+    { x: 900, y: 250, width: 100, height: 70, image: presentImage },
+    ];
+
+    // Background music
+    var titleMusic = new Audio("Soundtrack/mainmenu.mp3");
+    var level1Music = new Audio("Soundtrack/backroom.mp3");
+    var level2Music = new Audio("Soundtrack/frontroom.mp3");
+
+    // Music settings
+    titleMusic.loop = true;
+    level1Music.loop = true;
+    level2Music.loop = true;
+
+    titleMusic.volume = 0.5;
+    level1Music.volume = 0.5;
+    level2Music.volume = 0.5;
+
+    // Currently playing music
+    var currentMusic = null;
+
+    // Menu screen images
+    var controlsScreen = new Image();
+    var creditsScreen = new Image();
+
+    // Player sprites
+    var idleSprite = new Image();
+    var runForward = new Image();
+    var runBackward = new Image();
+
+    var jumpSprite = new Image();
+    var jumpForward = new Image();
+    var jumpBackward = new Image();
+
+
+    var currentSprite = idleSprite;
+
+    // Player position and size
+    var x = 0;
+    var y = 340;
+    var step = 7;
+    var playerWidth = 60;
+    var playerHeight = 60;
+
+    // Obastacles
+    
+
+    // Camera scrolling
+    var cameraX = 0;
+    var worldWidth = 1200;
+
+    // Keyboard controls
+    var keys = {};
+
+    // Jumping
+    var velocityY = 0;
+    var gravity = 0.6;
+    var jumpStrength = -12;
+    var onGround = true;
+
+    // Init
+    function Init()
+    {
+      canvas = document.getElementById("myCanvas");
+      ctx = canvas.getContext("2d");
+
+      // Track keys being pressed and released
+      window.addEventListener("keydown", KeyDown);
+      window.addEventListener("keyup", KeyUp);
+
+      // Count loaded images
+      var imagesLoaded = 0;
+
+      function imageLoaded()
+{
+    imagesLoaded++;
+
+    console.log("Images loaded:", imagesLoaded);
+
+    if (imagesLoaded == 17) {
+        console.log("All images loaded!");
+        setInterval(MainLoop, 30);
+    }
+}
+
+      // Load all character sprites
+      idleSprite.onload = imageLoaded;
+      runForward.onload = imageLoaded;
+      runBackward.onload = imageLoaded;
+      jumpSprite.onload = imageLoaded;
+      jumpForward.onload = imageLoaded;
+      jumpBackward.onload = imageLoaded;
+      doughnutImage.onload = imageLoaded;
+      presentImage.onload = imageLoaded;
+
+
+      mainMenu.onload = imageLoaded;
+      playButton.onload = imageLoaded;
+      controlsButton.onload = imageLoaded;
+      creditsButton.onload = imageLoaded;
+      
+      controlsScreen.onload = imageLoaded;
+      creditsScreen.onload = imageLoaded;
+
+      level1Background.onload = imageLoaded;
+      level2Background.onload = imageLoaded;
+      level3Background.onload = imageLoaded;
+
+      idleSprite.src = "charsprite/idle.png";
+      runForward.src = "charsprite/runfor.png";
+      runBackward.src = "charsprite/runback.png";
+
+      jumpSprite.src = "charsprite/idle.png";
+      jumpForward.src = "charsprite/airfor.png";
+      jumpBackward.src = "charsprite/airback.png";
+
+      mainMenu.src = "UI/BakingBadMenu.png";
+      playButton.src = "UI/BakingBad_Start.png";
+      controlsButton.src = "UI/BakingBad_Controls.png";
+      creditsButton.src = "UI/BakingBad_Credits.png"
+
+      controlsScreen.src = "UI/BakingBad_Controls(textbox).png";
+      creditsScreen.src = "UI/BakingBad_Credits(textbox).png";
+
+      level1Background.src = "backgrounds/backkitchen.png";
+      level2Background.src = "backgrounds/frontkitchen.png";
+      level3Background.src = "backgrounds/win screen.png";
+
+      doughnutImage.src = "backgrounds/doughnut.png";
+      presentImage.src = "backgrounds/present.png";
+
+      canvas.addEventListener("click", MouseClick);
+
+    }
+
+      // Change background music
+      function PlayMusic(music)
+      {
+          // Don't restart music if it is already playing
+          if (currentMusic == music) {
+              return;
+          }
+
+          // Stop previous music
+          if (currentMusic != null) {
+              currentMusic.pause();
+              currentMusic.currentTime = 0;
+          }
+
+          // Start new music
+          currentMusic = music;
+          currentMusic.play().catch(function(error) {
+              console.log("Music playback was prevented:", error);
+          });
+      }
+  
+
+
+    // Main loop
+      function MainLoop()
+    {
+      if (gameState == "title") {
+        DrawTitleScreen();
+      }
+
+      else if (gameState == "playing") {
+        Update();
+        Draw();
+      }
+
+      else if (gameState == "controls") {
+        DrawControlsScreen();
+      }
+
+      else if (gameState == "credits") {
+        DrawCreditsScreen();
+      }
+    }
+
+    // Update
+    
+
+
+function Update()
+{
+    // Remember the player's previous position
+    var previousX = x;
+    var previousY = y;
+
+    // Move left and right
+    if (keys["ArrowRight"]) {
+        x = x + step;
+    }
+
+    if (keys["ArrowLeft"]) {
+        x = x - step;
+    }
+
+    // Apply gravity
+    velocityY = velocityY + gravity;
+    y = y + velocityY;
+
+    // Select obstacles for the current level
+    var obstacles = [];
+
+    if (currentLevel == 1) {
+        obstacles = level1Obstacles;
+    }
+    else if (currentLevel == 2) {
+        obstacles = level2Obstacles;
+    }
+
+    onGround = false;
+
+    // Check collisions with obstacles
+    for (var i = 0; i < obstacles.length; i++) {
+
+        var obstacle = obstacles[i];
+
+        // Check whether the player overlaps the obstacle
+        var touching =
+            x + playerWidth > obstacle.x &&
+            x < obstacle.x + obstacle.width &&
+            y + playerHeight > obstacle.y &&
+            y < obstacle.y + obstacle.height;
+
+        if (touching) {
+
+            // Landing on top of an obstacle
+            if (previousY + playerHeight <= obstacle.y &&
+                velocityY >= 0) {
+
+                y = obstacle.y - playerHeight;
+                velocityY = 0;
+                onGround = true;
+            }
+
+            // Hitting the bottom of an obstacle
+            else if (previousY >= obstacle.y + obstacle.height &&
+                     velocityY < 0) {
+
+                y = obstacle.y + obstacle.height;
+                velocityY = 0;
+            }
+
+            // Walking into the left side
+            else if (previousX + playerWidth <= obstacle.x &&
+                     x + playerWidth > obstacle.x) {
+
+                x = obstacle.x - playerWidth;
+            }
+
+            // Walking into the right side
+            else if (previousX >= obstacle.x + obstacle.width &&
+                     x < obstacle.x + obstacle.width) {
+
+                x = obstacle.x + obstacle.width;
+            }
+        }
+    }
+
+    // Ground collision
+    if (y + playerHeight >= canvas.height) {
+        y = canvas.height - playerHeight;
+        velocityY = 0;
+        onGround = true;
+    }
+
+    // Level transitions
+    if (currentLevel == 1 && x + playerWidth >= worldWidth) {
+        currentLevel = 2;
+        levelBackground = level2Background;
+        x = 0;
+        PlayMusic(level2Music);
+    }
+    else if (currentLevel == 2 && x + playerWidth >= worldWidth) {
+        currentLevel = 3;
+        levelBackground = level3Background;
+        x = 0;
+    }
+
+    // Keep player inside level boundaries
+    if (x < 0) {
+        x = 0;
+    }
+
+    if (x + playerWidth > worldWidth) {
+        x = worldWidth - playerWidth;
+    }
+
+    // Update camera
+    cameraX = x - (canvas.width / 2 - playerWidth / 2);
+
+    if (cameraX < 0) {
+        cameraX = 0;
+    }
+
+    if (cameraX > worldWidth - canvas.width) {
+        cameraX = worldWidth - canvas.width;
+    }
+
+    // Jump
+    if (keys["ArrowUp"] && onGround) {
+        velocityY = jumpStrength;
+        onGround = false;
+    }
+
+    // Select sprites
+    if (!onGround && keys["ArrowRight"]) {
+        currentSprite = jumpForward;
+    }
+    else if (!onGround && keys["ArrowLeft"]) {
+        currentSprite = jumpBackward;
+    }
+    else if (!onGround) {
+        currentSprite = jumpSprite;
+    }
+    else if (keys["ArrowRight"]) {
+        currentSprite = runForward;
+    }
+    else if (keys["ArrowLeft"]) {
+        currentSprite = runBackward;
+    }
+    else {
+        currentSprite = idleSprite;
+    }
+}
+
+
+
+    function CheckCollision(a, b)
+    {
+        return (
+            a.x < b.x + b.width &&
+            a.x + a.width > b.x &&
+            a.y < b.y + b.height &&
+            a.y + a.height > b.y
+        );
+    }
+
+
+    // Draw
+  function Draw()
+    {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw scrolling background
+        ctx.drawImage(
+            levelBackground,
+            -cameraX, 0,
+            worldWidth, canvas.height
+        );
+
+        // Select obstacles for current level
+        var obstacles = [];
+
+        if (currentLevel == 1) {
+            obstacles = level1Obstacles;
+        }
+        else if (currentLevel == 2) {
+            obstacles = level2Obstacles;
+        }
+
+        // Draw obstacles
+        for (var i = 0; i < obstacles.length; i++) {
+
+            var obstacle = obstacles[i];
+
+            ctx.drawImage(
+                obstacle.image,
+                obstacle.x - cameraX,
+                obstacle.y,
+                obstacle.width,
+                obstacle.height
+            );
+        }
+
+
+        // Draw player relative to camera
+        ctx.drawImage(
+            currentSprite,
+            x - cameraX,
+            y,
+            playerWidth,
+            playerHeight
+        );
+    }
+
+      function DrawTitleScreen()
+    {
+
+      PlayMusic(titleMusic);
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Background
+      ctx.fillStyle = "#f4ecff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Character / menu background
+      ctx.drawImage(mainMenu, 0, 0, 600, 400);
+
+      // Play button
+      ctx.drawImage(playButton, 50, 200, 120, 45);
+
+      // Controls button
+      ctx.drawImage(controlsButton, 50, 270, 120, 45);
+
+      // Credits button
+      ctx.drawImage(creditsButton, 50, 340, 120, 45);
+
+    }
+
+      // Draw Controls Screen
+    function DrawControlsScreen()
+    {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Display Controls PNG
+      ctx.drawImage(controlsScreen, 0, 0, 600, 400);
+    }
+
+
+    // Draw Credits Screen
+    function DrawCreditsScreen()
+    {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Display Credits PNG
+      ctx.drawImage(creditsScreen, 0, 0, 600, 400);
+
+    }
+
+    // KeyDown
+    function KeyDown(event)
+    {
+      keys[event.key] = true;
+
+      if (event.key.startsWith("Arrow")) {
+        event.preventDefault();
+      }
+    }
+
+    // KeyUp
+    function KeyUp(event)
+    {
+      keys[event.key] = false;
+    }
+
+    function MouseClick(event)
+    {
+      var rect = canvas.getBoundingClientRect();
+
+      var mouseX = event.clientX - rect.left;
+      var mouseY = event.clientY - rect.top;
+
+      // TITLE SCREEN
+      if (gameState == "title") {
+
+        // Play button
+        if (mouseX >= 50 && mouseX <= 170 &&
+            mouseY >= 200 && mouseY <= 245) {
+
+          gameState = "playing";
+
+          x = 0;
+          y = 340;
+          velocityY = 0;
+          onGround = true;
+          cameraX = 0;
+
+          currentLevel = 1;
+          levelBackground = level1Background;
+
+          PlayMusic(level1Music);
+
+        }
+
+        // Controls button
+        else if (mouseX >= 50 && mouseX <= 170 &&
+                mouseY >= 270 && mouseY <=315) {
+
+          gameState = "controls";
+        }
+
+        // Credits button
+        else if (mouseX >= 50 && mouseX <= 170 &&
+                mouseY >= 340 && mouseY <= 385) {
+
+          gameState = "credits";
+        }
+      }
+
+      // CONTROLS SCREEN
+      else if (gameState == "controls") {
+        gameState = "title";
+      }
+
+      // CREDITS SCREEN
+      else if (gameState == "credits") {
+        gameState = "title";
+      }
+    }
+  
+  </script>
+
+</body>
+</html>
